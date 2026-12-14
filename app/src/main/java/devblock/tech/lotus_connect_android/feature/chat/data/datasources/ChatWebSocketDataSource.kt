@@ -19,7 +19,7 @@ import okhttp3.WebSocketListener
 import java.util.concurrent.TimeUnit
 
 interface ChatWebSocketDataSource {
-    fun connect(conversationId: String, token: String?): Flow<MessageEntity>
+    fun connect(conversationId: String, tokenProvider: () -> String?): Flow<MessageEntity>
     fun observeTyping(conversationId: String): Flow<Boolean>
     fun sendTyping(recipientId: String, conversationId: String, isTyping: Boolean): Boolean
     fun sendMessage(content: String): Boolean
@@ -37,12 +37,14 @@ class ChatWebSocketDataSourceImpl(
 
     override fun connect(
         conversationId: String,
-        token: String?
+        tokenProvider: () -> String?
     ): Flow<MessageEntity> = callbackFlow {
         val wsClient = client.newBuilder()
             .pingInterval(30, TimeUnit.SECONDS)
             .build()
 
+        // Evaluate the latest access token on each connect/retry attempt
+        val token = tokenProvider()
         val wsUrl = if (!token.isNullOrBlank()) {
             "ws://10.0.2.2:8080/api/v1/ws?token=$token"
         } else {
