@@ -26,10 +26,8 @@ class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val localDataSource = AuthLocalDataSource(applicationContext)
-        RetrofitClient.initialize {
-            localDataSource.getAccessToken()
-        }
+        val localDataSource = AuthLocalDataSource.getInstance(applicationContext)
+        RetrofitClient.initialize(localDataSource)
         enableEdgeToEdge()
         setContent {
             LotusConnectTheme {

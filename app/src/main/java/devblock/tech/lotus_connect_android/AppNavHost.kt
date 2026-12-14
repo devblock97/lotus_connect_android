@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import devblock.tech.lotus_connect_android.core.network.SessionManager
 import devblock.tech.lotus_connect_android.feature.auth.presentation.view.AuthScreen
 import devblock.tech.lotus_connect_android.feature.auth.presentation.view_model.AuthViewModel
 import devblock.tech.lotus_connect_android.feature.chat.domain.entities.ConversationEntity
@@ -45,6 +47,18 @@ fun AppNavHost() {
     val currentRoute = navBackStackEntry?.destination?.route
 
     val shouldShowBottomBar = bottomNavItems.any { it.route == currentRoute }
+
+    LaunchedEffect(navController) {
+        SessionManager.sessionExpiredEvents.collect {
+            val activeRoute = navController.currentDestination?.route
+            if (activeRoute != null && activeRoute != Routes.AUTH) {
+                navController.navigate(Routes.AUTH) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = {

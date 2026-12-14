@@ -36,8 +36,9 @@ class ChatRepositoryImpl(
     }
 
     override fun observeIncomingMessages(conversationId: String): Flow<MessageEntity> {
-        val token = authLocalDataSource.getAccessToken()
-        return chatWebSocketDataSource.connect(conversationId, token)
+        return chatWebSocketDataSource.connect(conversationId) {
+            authLocalDataSource.getAccessToken()
+        }
     }
 
     override fun sendWebSocketMessage(content: String): Boolean {

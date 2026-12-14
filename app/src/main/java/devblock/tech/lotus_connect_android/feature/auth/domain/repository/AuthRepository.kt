@@ -20,4 +20,6 @@ interface AuthRepository {
     suspend fun logout(): Result<Unit>
 
     suspend fun getCachedUser(): User?
+
+    suspend fun ensureValidSession(): Boolean
 }

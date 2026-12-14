@@ -16,6 +16,7 @@ class AuthInterceptor(
         val path = originalRequest.url.encodedPath
         val isPublicEndpoint = path.contains("/auth/login")
                 || path.contains("/auth/register")
+                || path.contains("/auth/refresh")
 
         if (!isPublicEndpoint && !token.isNullOrBlank()
             && originalRequest.header("Authorization") == null) {

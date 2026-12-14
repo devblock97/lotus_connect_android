@@ -268,7 +268,7 @@ class ChatViewModel(
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
                 val savedStateHandle = extras.createSavedStateHandle()
                 val application = checkNotNull(extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
-                val localDataSource = AuthLocalDataSource(application.applicationContext)
+                val localDataSource = AuthLocalDataSource.getInstance(application.applicationContext)
                 val currentUserId = localDataSource.getCachedUser()?.id
                 val chatService = RetrofitClient.chatApiService
                 val remoteDataSource = ChatRemoteDataSourceImpl(chatService = chatService)

@@ -5,9 +5,11 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import devblock.tech.lotus_connect_android.core.network.SessionManager
+import devblock.tech.lotus_connect_android.core.network.TokenStorage
 import devblock.tech.lotus_connect_android.feature.auth.domain.entities.User
 
-class AuthLocalDataSource(context: Context) {
+class AuthLocalDataSource(context: Context) : TokenStorage {
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
@@ -30,11 +32,20 @@ class AuthLocalDataSource(context: Context) {
                 .putString("user_fullname", user.fullName)
                 .putString("avatar", user.avatarUrl)
         }
+        SessionManager.markSessionActive()
     }
 
-    fun hasSession(): Boolean = !getAccessToken().isNullOrBlank()
+    override fun saveTokens(accessToken: String, refreshToken: String) {
+        prefs.edit {
+            putString("access_token", accessToken)
+                .putString("refresh_token", refreshToken)
+        }
+    }
 
-    fun getAccessToken(): String? = prefs.getString("access_token", null)
+    fun hasSession(): Boolean =
+        !getAccessToken().isNullOrBlank() || !getRefreshToken().isNullOrBlank()
+
+    override fun getAccessToken(): String? = prefs.getString("access_token", null)
 
     fun getCachedUser(): User? {
         val id = prefs.getString("user_id", null) ?: return null
@@ -52,9 +63,22 @@ class AuthLocalDataSource(context: Context) {
         )
     }
 
-    fun getRefreshToken(): String? = prefs.getString("refresh_token", null)
+    override fun getRefreshToken(): String? = prefs.getString("refresh_token", null)
 
-    fun clearSession() {
+    override fun clearSession() {
         prefs.edit { clear() }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: AuthLocalDataSource? = null
+
+        fun getInstance(context: Context): AuthLocalDataSource {
+            return instance ?: synchronized(this) {
+                instance ?: AuthLocalDataSource(context.applicationContext).also {
+                    instance = it
+                }
+            }
+        }
     }
 }
