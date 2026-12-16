@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.FullScreenMediaItem
+import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.FullScreenMediaViewer
 import devblock.tech.lotus_connect_android.feature.home.presentation.view_model.FeedViewModel
 import devblock.tech.lotus_connect_android.feature.home.presentation.widget.PostCard
 import devblock.tech.lotus_connect_android.feature.stories.data.dto.StoryDto
@@ -63,6 +65,7 @@ fun HomeScreen(
 
     var selectedStoryUser by remember { mutableStateOf<StoryDto?>(null) }
     var showAddStoryDialog by remember { mutableStateOf(false) }
+    var selectedPostMedia by remember { mutableStateOf<Pair<List<FullScreenMediaItem>, Int>?>(null) }
 
     Box(
         modifier = modifier
@@ -106,7 +109,21 @@ fun HomeScreen(
                     items = feedUiState.feeds,
                     key = { it.id }
                 ) { post ->
-                    PostCard(post = post)
+                    PostCard(
+                        post = post,
+                        onMediaClick = { clickedIndex ->
+                            val viewerItems = post.mediaItems.map { media ->
+                                FullScreenMediaItem(
+                                    url = media.url,
+                                    thumbnailUrl = media.thumbnailUrl,
+                                    mimeType = media.mimeType
+                                )
+                            }
+                            if (viewerItems.isNotEmpty()) {
+                                selectedPostMedia = viewerItems to clickedIndex
+                            }
+                        }
+                    )
                 }
 
                 // Extra bottom spacing for navigation bar
@@ -138,6 +155,15 @@ fun HomeScreen(
         if (showAddStoryDialog) {
             AddStoryDialog(
                 onDismiss = { showAddStoryDialog = false }
+            )
+        }
+
+        // Fullscreen Post Media Viewer
+        selectedPostMedia?.let { (mediaItems, initialIndex) ->
+            FullScreenMediaViewer(
+                items = mediaItems,
+                initialIndex = initialIndex,
+                onDismiss = { selectedPostMedia = null }
             )
         }
     }

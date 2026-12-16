@@ -80,4 +80,31 @@ fun resolveMediaUrl(rawUrl: String?): String? {
         .replace("http://localhost:8443", "http://10.0.2.2:8080")
         .replace("http://127.0.0.1:8443", "http://10.0.2.2:8080")
         .replace("https://localhost:8443", "http://10.0.2.2:8080")
+        .replace("http://localhost:8080", "http://10.0.2.2:8080")
+        .replace("http://127.0.0.1:8080", "http://10.0.2.2:8080")
+}
+
+fun isVideoUrl(url: String?, mimeType: String? = null): Boolean {
+    val mime = mimeType?.lowercase().orEmpty()
+    if (mime.isNotEmpty()) {
+        if (mime.contains("video") ||
+            mime == "application/x-mpegurl" ||
+            mime == "application/vnd.apple.mpegurl"
+        ) {
+            return true
+        }
+        if (mime.startsWith("image/")) {
+            return false
+        }
+    }
+    if (url.isNullOrBlank()) return false
+    val cleanPath = url.substringBefore('?').substringBefore('#').lowercase()
+    return cleanPath.endsWith(".mp4") ||
+        cleanPath.endsWith(".mov") ||
+        cleanPath.endsWith(".m4v") ||
+        cleanPath.endsWith(".webm") ||
+        cleanPath.endsWith(".avi") ||
+        cleanPath.endsWith(".mkv") ||
+        cleanPath.endsWith(".3gp") ||
+        cleanPath.endsWith(".m3u8")
 }

@@ -26,4 +26,42 @@ data class Author(
 
 data class MediaEntity(
     val url: String,
-)
+    @SerializedName("thumbnailUrl", alternate = ["thumbnail_url"]) val thumbnailUrl: String? = null,
+    @SerializedName("fileName", alternate = ["file_name"]) val fileName: String? = null,
+    @SerializedName("fileSize", alternate = ["file_size"]) val fileSize: Long? = null,
+    @SerializedName("mimeType", alternate = ["mime_type"]) val mimeType: String? = null,
+    @SerializedName("duration") val duration: Int? = null,
+    @SerializedName("width") val width: Int? = null,
+    @SerializedName("height") val height: Int? = null,
+) {
+    val isVideo: Boolean
+        get() {
+            val mime = mimeType?.lowercase().orEmpty()
+            if (mime.startsWith("video/") ||
+                mime == "application/x-mpegurl" ||
+                mime == "application/vnd.apple.mpegurl"
+            ) {
+                return true
+            }
+            val cleanPath = url.substringBefore('?').substringBefore('#').lowercase()
+            return cleanPath.endsWith(".mp4") ||
+                cleanPath.endsWith(".mov") ||
+                cleanPath.endsWith(".m4v") ||
+                cleanPath.endsWith(".webm") ||
+                cleanPath.endsWith(".avi") ||
+                cleanPath.endsWith(".mkv") ||
+                cleanPath.endsWith(".3gp") ||
+                cleanPath.endsWith(".m3u8") ||
+                (duration != null && duration > 0)
+        }
+
+    val aspectRatio: Float
+        get() {
+            val w = width
+            val h = height
+            if (w != null && h != null && w > 0 && h > 0) {
+                return (w.toFloat() / h.toFloat()).coerceIn(0.8f, 1.91f)
+            }
+            return 1f
+        }
+}
