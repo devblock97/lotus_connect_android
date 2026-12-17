@@ -22,13 +22,18 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,13 +50,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.FullScreenMediaItem
 import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.FullScreenMediaViewer
+import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostEntity
 import devblock.tech.lotus_connect_android.feature.home.presentation.view_model.FeedViewModel
 import devblock.tech.lotus_connect_android.feature.home.presentation.widget.PostCard
+import devblock.tech.lotus_connect_android.feature.home.presentation.widget.PostReactionsBottomSheet
 import devblock.tech.lotus_connect_android.feature.stories.data.dto.StoryDto
 import devblock.tech.lotus_connect_android.feature.stories.presentation.view_model.StoryViewModel
 import devblock.tech.lotus_connect_android.feature.stories.presentation.widgets.StoryTray
 import devblock.tech.lotus_connect_android.feature.stories.presentation.widgets.StoryViewerModal
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
@@ -62,10 +70,18 @@ fun HomeScreen(
 ) {
     val feedUiState by viewModel.uiState.collectAsState()
     val storyUiState by storyViewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var selectedStoryUser by remember { mutableStateOf<StoryDto?>(null) }
     var showAddStoryDialog by remember { mutableStateOf(false) }
     var selectedPostMedia by remember { mutableStateOf<Pair<List<FullScreenMediaItem>, Int>?>(null) }
+    var selectedPostForReactions by remember { mutableStateOf<PostEntity?>(null) }
+
+    LaunchedEffect(feedUiState.errorMessage) {
+        val message = feedUiState.errorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.clearError()
+    }
 
     Box(
         modifier = modifier
@@ -78,60 +94,82 @@ fun HomeScreen(
                 onMessagesClick = { onNavigateToChat?.invoke() }
             )
 
-            // Feed Content with Story Tray at top
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = feedUiState.isRefreshing,
+                onRefresh = { viewModel.refreshFeed() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                // Stories Row
-                item(key = "story_tray_header") {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        StoryTray(
-                            stories = storyUiState.stories,
-                            onStoryClick = { story ->
-                                selectedStoryUser = story
+                // Feed Content with Story Tray at top
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    // Stories Row
+                    item(key = "story_tray_header") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            StoryTray(
+                                stories = storyUiState.stories,
+                                onStoryClick = { story ->
+                                    selectedStoryUser = story
+                                },
+                                onAddStoryClick = {
+                                    showAddStoryDialog = true
+                                }
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(top = 4.dp),
+                                color = Color(0xFF1C1C1E),
+                                thickness = 0.5.dp
+                            )
+                        }
+                    }
+
+                    // Posts List
+                    items(
+                        items = feedUiState.feeds,
+                        key = { it.id }
+                    ) { post ->
+                        PostCard(
+                            post = post,
+                            onMediaClick = { clickedIndex ->
+                                val viewerItems = post.mediaItems.map { media ->
+                                    FullScreenMediaItem(
+                                        url = media.url,
+                                        thumbnailUrl = media.thumbnailUrl,
+                                        mimeType = media.mimeType
+                                    )
+                                }
+                                if (viewerItems.isNotEmpty()) {
+                                    selectedPostMedia = viewerItems to clickedIndex
+                                }
                             },
-                            onAddStoryClick = {
-                                showAddStoryDialog = true
+                            onToggleLike = { viewModel.toggleLike(post.id) },
+                            onDoubleTapLike = { viewModel.likeOnDoubleTap(post.id) },
+                            onSelectReaction = { reaction ->
+                                viewModel.selectReaction(post.id, reaction)
+                            },
+                            onLikesCountClick = {
+                                selectedPostForReactions = post
+                                viewModel.loadPostReactions(post.id)
                             }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(top = 4.dp),
-                            color = Color(0xFF1C1C1E),
-                            thickness = 0.5.dp
                         )
                     }
-                }
 
-                // Posts List
-                items(
-                    items = feedUiState.feeds,
-                    key = { it.id }
-                ) { post ->
-                    PostCard(
-                        post = post,
-                        onMediaClick = { clickedIndex ->
-                            val viewerItems = post.mediaItems.map { media ->
-                                FullScreenMediaItem(
-                                    url = media.url,
-                                    thumbnailUrl = media.thumbnailUrl,
-                                    mimeType = media.mimeType
-                                )
-                            }
-                            if (viewerItems.isNotEmpty()) {
-                                selectedPostMedia = viewerItems to clickedIndex
-                            }
-                        }
-                    )
-                }
-
-                // Extra bottom spacing for navigation bar
-                item(key = "bottom_spacer") {
-                    Spacer(modifier = Modifier.height(72.dp))
+                    // Extra bottom spacing for navigation bar
+                    item(key = "bottom_spacer") {
+                        Spacer(modifier = Modifier.height(72.dp))
+                    }
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 84.dp)
+        )
 
         // Loading overlay if initial loading
         if (feedUiState.isLoading && feedUiState.feeds.isEmpty()) {
@@ -164,6 +202,21 @@ fun HomeScreen(
                 items = mediaItems,
                 initialIndex = initialIndex,
                 onDismiss = { selectedPostMedia = null }
+            )
+        }
+
+        // Post Reactions Bottom Sheet
+        selectedPostForReactions?.let { post ->
+            PostReactionsBottomSheet(
+                reactions = feedUiState.selectedPostReactions,
+                isLoading = feedUiState.isLoadingReactions,
+                errorMessage = feedUiState.reactionsErrorMessage,
+                fallbackCount = post.likeCount,
+                onRetry = { viewModel.loadPostReactions(post.id) },
+                onDismiss = {
+                    selectedPostForReactions = null
+                    viewModel.clearSelectedPostReactions()
+                }
             )
         }
     }

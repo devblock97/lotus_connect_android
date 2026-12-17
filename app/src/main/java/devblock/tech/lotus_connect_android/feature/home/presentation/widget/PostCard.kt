@@ -3,8 +3,13 @@ package devblock.tech.lotus_connect_android.feature.home.presentation.widget
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Bookmark
@@ -36,8 +42,10 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,14 +61,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
@@ -70,32 +82,56 @@ import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.Ful
 import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.FullScreenMediaViewer
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.MediaEntity
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostEntity
+import devblock.tech.lotus_connect_android.feature.home.presentation.model.PostReactionType
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostCard(
     post: PostEntity,
     modifier: Modifier = Modifier,
-    onMediaClick: ((initialIndex: Int) -> Unit)? = null
+    onMediaClick: ((initialIndex: Int) -> Unit)? = null,
+    onToggleLike: (() -> Unit)? = null,
+    onDoubleTapLike: (() -> Unit)? = null,
+    onSelectReaction: ((reaction: String) -> Unit)? = null,
+    onLikesCountClick: (() -> Unit)? = null
 ) {
-    var isLiked by remember(post.id) { mutableStateOf(post.userHasLiked) }
-    var likeCount by remember(post.id) { mutableIntStateOf(post.likeCount) }
+    var localIsLiked by remember(post.id, post.userHasLiked) { mutableStateOf(post.userHasLiked) }
+    var localUserReaction by remember(post.id, post.userReaction) { mutableStateOf(post.userReaction) }
+    var localLikeCount by remember(post.id, post.likeCount) { mutableIntStateOf(post.likeCount) }
+
+    val isLiked = if (onToggleLike != null) post.userHasLiked else localIsLiked
+    val currentReaction = if (onToggleLike != null) post.userReaction else localUserReaction
+    val likeCount = if (onToggleLike != null) post.likeCount else localLikeCount
+
     var isBookmarked by remember(post.id) { mutableStateOf(false) }
+    var showReactionPicker by remember(post.id) { mutableStateOf(false) }
     var internalViewerInitialIndex by remember(post.id) { mutableStateOf<Int?>(null) }
 
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val numberFormat = remember { NumberFormat.getNumberInstance() }
 
     // Double-tap heart burst animation (synced with Flutter PostCard)
     val heartScale = remember { Animatable(0f) }
     val heartAlpha = remember { Animatable(0f) }
 
-    fun triggerDoubleTapLike() {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        if (!isLiked) {
-            isLiked = true
-            likeCount += 1
+    // Like / reaction button bounce animation (synced with Flutter PostCard)
+    val likeButtonScale = remember { Animatable(1f) }
+
+    fun triggerLikeButtonBounce() {
+        scope.launch {
+            likeButtonScale.snapTo(1f)
+            likeButtonScale.animateTo(0.8f, tween(110))
+            likeButtonScale.animateTo(1.2f, tween(80))
+            likeButtonScale.animateTo(1.0f, tween(60))
         }
+    }
+
+    fun triggerHeartBurstAnimation() {
         scope.launch {
             launch {
                 heartScale.snapTo(0f)
@@ -106,8 +142,50 @@ fun PostCard(
             launch {
                 heartAlpha.snapTo(0f)
                 heartAlpha.animateTo(1f, tween(175))
-                kotlinx.coroutines.delay(315)
+                delay(315)
                 heartAlpha.animateTo(0f, tween(210))
+            }
+        }
+    }
+
+    fun handleToggleLike() {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        triggerLikeButtonBounce()
+        if (onToggleLike != null) {
+            onToggleLike()
+        } else {
+            val nextLiked = !localIsLiked
+            localIsLiked = nextLiked
+            localUserReaction = if (nextLiked) PostReactionType.LOVE.key else null
+            localLikeCount = (localLikeCount + if (nextLiked) 1 else -1).coerceAtLeast(0)
+        }
+    }
+
+    fun handleSelectReaction(reactionKey: String) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        triggerLikeButtonBounce()
+        if (onSelectReaction != null) {
+            onSelectReaction(reactionKey)
+        } else {
+            if (!localIsLiked) {
+                localLikeCount += 1
+            }
+            localIsLiked = true
+            localUserReaction = reactionKey
+        }
+    }
+
+    fun triggerDoubleTapLike() {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        triggerHeartBurstAnimation()
+        if (!isLiked) {
+            triggerLikeButtonBounce()
+            if (onDoubleTapLike != null) {
+                onDoubleTapLike()
+            } else {
+                localIsLiked = true
+                localUserReaction = PostReactionType.LOVE.key
+                localLikeCount += 1
             }
         }
     }
@@ -183,7 +261,7 @@ fun PostCard(
             }
         }
 
-        // Post Media Carousel
+        // Post Media Carousel or Text-Only Card
         val mediaItems = post.mediaItems
         val pagerState = rememberPagerState(pageCount = { mediaItems.size.coerceAtLeast(1) })
 
@@ -253,29 +331,130 @@ fun PostCard(
                     )
                 }
             }
+        } else if (post.content.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF2C2C34), Color(0xFF1B1B20))
+                        )
+                    )
+                    .border(
+                        width = 0.5.dp,
+                        color = Color.White.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .pointerInput(post.id) {
+                        detectTapGestures(
+                            onDoubleTap = { triggerDoubleTapLike() }
+                        )
+                    }
+                    .padding(20.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        imageVector = Icons.Default.FormatQuote,
+                        contentDescription = null,
+                        tint = AppColor.BrandBlue.copy(alpha = 0.8f),
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = post.content,
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                if (heartAlpha.value > 0.01f) {
+                    Icon(
+                        imageVector = Icons.Default.Favorite,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(84.dp)
+                            .graphicsLayer {
+                                scaleX = heartScale.value
+                                scaleY = heartScale.value
+                                alpha = heartAlpha.value
+                            }
+                    )
+                }
+            }
         }
 
-        // Action Buttons Row: Heart, Comment, Share, Carousel Dots, Bookmark
+        // Action Buttons Row: Reaction (Tap / Long-press), Comment, Share, Carousel Dots, Bookmark
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Heart / Like
-            IconButton(
-                onClick = {
-                    isLiked = !isLiked
-                    likeCount += if (isLiked) 1 else -1
-                },
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = "Like",
-                    tint = if (isLiked) AppColor.LikeRed else Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
+            // Heart / Reaction Button with Long-Press Picker
+            Box {
+                val reactionType = PostReactionType.fromRaw(currentReaction)
+                val showHeartVector = !isLiked ||
+                    reactionType == PostReactionType.LOVE ||
+                    currentReaction.isNullOrBlank()
+
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .graphicsLayer {
+                            scaleX = likeButtonScale.value
+                            scaleY = likeButtonScale.value
+                        }
+                        .combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { handleToggleLike() },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showReactionPicker = true
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (showHeartVector) {
+                        Icon(
+                            imageVector = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = "React to post",
+                            tint = if (isLiked) AppColor.LikeRed else Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        Text(
+                            text = PostReactionType.displayEmoji(currentReaction),
+                            fontSize = 21.sp
+                        )
+                    }
+                }
+
+                if (showReactionPicker) {
+                    val yOffsetPx = with(density) { 58.dp.roundToPx() }
+                    Popup(
+                        alignment = Alignment.TopStart,
+                        offset = IntOffset(0, -yOffsetPx),
+                        onDismissRequest = { showReactionPicker = false },
+                        properties = PopupProperties(focusable = true)
+                    ) {
+                        PostReactionPickerBubble(
+                            activeReaction = if (isLiked) currentReaction else null,
+                            onReactionSelected = { reactionKey ->
+                                showReactionPicker = false
+                                handleSelectReaction(reactionKey)
+                            }
+                        )
+                    }
+                }
             }
 
             // Comment
@@ -342,19 +521,36 @@ fun PostCard(
             }
         }
 
-        // Likes count
-        Text(
-            text = if (likeCount == 1) "1 like" else "$likeCount likes",
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.5.sp,
-            color = Color.White,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
+        // Likes count / Reactions summary (tap to view reactions sheet when > 0)
+        if (likeCount == 0) {
+            Text(
+                text = "Be the first to like this",
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = AppColor.TextMuted,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+        } else {
+            val formattedLikes = numberFormat.format(likeCount)
+            Text(
+                text = if (likeCount == 1) "1 like" else "$formattedLikes likes",
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp,
+                color = Color.White,
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(enabled = onLikesCountClick != null) {
+                        onLikesCountClick?.invoke()
+                    }
+                    .padding(vertical = 2.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Caption with bold username
-        if (post.content.isNotBlank()) {
+        // Caption with bold username (for media posts; text-only posts display content in the card above)
+        if (mediaItems.isNotEmpty() && post.content.isNotBlank()) {
             val annotatedCaption = buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color.White)) {
                     append(post.author.username)
@@ -390,6 +586,68 @@ fun PostCard(
             initialIndex = initialIndex,
             onDismiss = { internalViewerInitialIndex = null }
         )
+    }
+}
+
+@Composable
+private fun PostReactionPickerBubble(
+    activeReaction: String?,
+    onReactionSelected: (String) -> Unit
+) {
+    val activeType = PostReactionType.fromRaw(activeReaction)
+    val scale = remember { Animatable(0.75f) }
+    val alpha = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        launch {
+            scale.animateTo(1f, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+        }
+        launch {
+            alpha.animateTo(1f, tween(durationMillis = 160))
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = Color(0xFF26262B),
+        shadowElevation = 10.dp,
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+                this.alpha = alpha.value
+            }
+            .border(
+                width = 0.8.dp,
+                color = Color.White.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(28.dp)
+            )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PostReactionType.entries.forEach { reaction ->
+                val isSelected = activeType == reaction
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) reaction.accentColor.copy(alpha = 0.22f)
+                            else Color.Transparent
+                        )
+                        .clickable { onReactionSelected(reaction.key) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = reaction.emoji,
+                        fontSize = if (isSelected) 24.sp else 22.sp
+                    )
+                }
+            }
+        }
     }
 }
 
