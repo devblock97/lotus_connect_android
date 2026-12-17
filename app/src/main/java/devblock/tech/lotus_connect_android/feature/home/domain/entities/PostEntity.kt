@@ -11,10 +11,27 @@ data class PostEntity(
     val visibility: String,
     @SerializedName("likeCount") val likeCount: Int = 0,
     @SerializedName("commentCount") val commentCount: Int = 0,
-    @SerializedName("userHasLiked") val userHasLiked: Boolean,
-    @SerializedName("userReaction") val userReaction: List<String>,
+    @SerializedName("userHasLiked") val userHasLiked: Boolean = false,
+    @SerializedName("userReaction") val userReaction: String? = null,
     @SerializedName("createdAt") val createdAt: String,
     @SerializedName("updatedAt") val updatedAt: String,
+)
+
+data class PostReactionDetail(
+    val id: String,
+    @SerializedName("postId") val postId: String,
+    val user: Author,
+    val reaction: String,
+    @SerializedName("createdAt") val createdAt: String
+)
+
+data class ReactToPostRequest(
+    val reaction: String = "like"
+)
+
+data class RemovePostReactionResponse(
+    val success: Boolean = true,
+    val message: String = ""
 )
 
 data class Author(
