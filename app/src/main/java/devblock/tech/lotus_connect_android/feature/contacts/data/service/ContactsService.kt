@@ -4,6 +4,7 @@ import devblock.tech.lotus_connect_android.core.model.BaseResponseModel
 import devblock.tech.lotus_connect_android.feature.contacts.data.models.AcceptFriendRequest
 import devblock.tech.lotus_connect_android.feature.contacts.data.models.RejectFriendRequest
 import devblock.tech.lotus_connect_android.feature.contacts.data.models.SendFriendRequest
+import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.CallLogEntity
 import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.Friend
 import retrofit2.Response
 import retrofit2.http.Body
@@ -31,5 +32,8 @@ interface ContactsService {
 
     @GET("users/friends/requests")
     suspend fun getRequestersList(): Response<List<Friend>>
+
+    @GET("calls/history")
+    suspend fun getCallHistory(): Response<List<CallLogEntity>>
 
 }
