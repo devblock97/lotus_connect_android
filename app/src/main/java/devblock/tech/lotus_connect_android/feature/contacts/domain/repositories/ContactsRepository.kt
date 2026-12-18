@@ -1,6 +1,7 @@
 package devblock.tech.lotus_connect_android.feature.contacts.domain.repositories
 
 import devblock.tech.lotus_connect_android.core.model.BaseResponseModel
+import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.CallLogEntity
 import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.Friend
 
 interface ContactsRepository {
@@ -15,4 +16,6 @@ interface ContactsRepository {
     suspend fun deleteFriend(friendId: String): Result<BaseResponseModel>
 
     suspend fun getRequestersList(): Result<List<Friend>>
+
+    suspend fun getCallHistory(): Result<List<CallLogEntity>>
 }

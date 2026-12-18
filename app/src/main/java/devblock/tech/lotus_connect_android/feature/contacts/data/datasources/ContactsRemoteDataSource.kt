@@ -4,6 +4,7 @@ import devblock.tech.lotus_connect_android.core.model.BaseResponseModel
 import devblock.tech.lotus_connect_android.feature.contacts.data.models.AcceptFriendRequest
 import devblock.tech.lotus_connect_android.feature.contacts.data.models.RejectFriendRequest
 import devblock.tech.lotus_connect_android.feature.contacts.data.service.ContactsService
+import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.CallLogEntity
 import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.Friend
 
 interface ContactsRemoteDataSource {
@@ -18,6 +19,8 @@ interface ContactsRemoteDataSource {
     suspend fun deleteFriend(friendId: String): BaseResponseModel
 
     suspend fun getRequestersList(): List<Friend>
+
+    suspend fun getCallHistory(): List<CallLogEntity>
 }
 
 class ContactsRemoteDataSourceImpl(
@@ -89,6 +92,17 @@ class ContactsRemoteDataSourceImpl(
         } else {
             val errorBody = response.errorBody()?.string()
             throw Exception(errorBody ?: "Failed to get requesters list")
+        }
+    }
+
+    override suspend fun getCallHistory(): List<CallLogEntity> {
+        val response = contactsService.getCallHistory()
+
+        if (response.isSuccessful && response.body() != null) {
+            return response.body()!!
+        } else {
+            val errorBody = response.errorBody()?.string()
+            throw Exception(errorBody ?: "Failed to load call history with HTTP code: ${response.code()}")
         }
     }
 }

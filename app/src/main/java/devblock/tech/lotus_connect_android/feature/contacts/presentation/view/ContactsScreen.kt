@@ -20,6 +20,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMissedOutgoing
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -52,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,13 +77,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import devblock.tech.lotus_connect_android.core.utils.gradientFor
+import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.CallLogEntity
 import devblock.tech.lotus_connect_android.feature.contacts.domain.entities.Friend
+import devblock.tech.lotus_connect_android.feature.contacts.presentation.model.CallHistoryUtils
 import devblock.tech.lotus_connect_android.feature.contacts.presentation.view_model.ContactsViewModel
 import devblock.tech.lotus_connect_android.feature.contacts.presentation.widgets.ContactCard
+import devblock.tech.lotus_connect_android.feature.contacts.presentation.widgets.HistoryCard
 import kotlinx.coroutines.launch
 
 enum class FriendTab(val title: String) {
     FRIENDS("Friends"),
+    HISTORY("History"),
     PENDING("Pending")
 }
 
@@ -122,11 +128,17 @@ fun ContactsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    if (isSearchActive && pagerState.currentPage == 0) {
+                    val currentTab = tabs[pagerState.currentPage]
+                    if (isSearchActive && (currentTab == FriendTab.FRIENDS || currentTab == FriendTab.HISTORY)) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search friends...", fontSize = 14.sp) },
+                            placeholder = {
+                                Text(
+                                    if (currentTab == FriendTab.HISTORY) "Search call history..." else "Search friends...",
+                                    fontSize = 14.sp
+                                )
+                            },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -148,7 +160,8 @@ fun ContactsScreen(
                     }
                 },
                 actions = {
-                    if (pagerState.currentPage == 0) {
+                    val currentTab = tabs[pagerState.currentPage]
+                    if (currentTab == FriendTab.FRIENDS || currentTab == FriendTab.HISTORY) {
                         IconButton(onClick = {
                             isSearchActive = !isSearchActive
                             if (!isSearchActive) searchQuery = ""
@@ -208,6 +221,7 @@ fun ContactsScreen(
                                 )
                                 val badgeCount = when (tab) {
                                     FriendTab.FRIENDS -> uiState.friends.size
+                                    FriendTab.HISTORY -> 0
                                     FriendTab.PENDING -> uiState.pendingRequests.size
                                 }
                                 if (badgeCount > 0) {
@@ -253,6 +267,48 @@ fun ContactsScreen(
                             isLoading = uiState.isLoading,
                             onDeleteClick = { friendToDelete = it },
                             onAddFriendClick = { showAddFriendDialog = true }
+                        )
+                    }
+
+                    FriendTab.HISTORY -> {
+                        val filteredHistory = remember(
+                            uiState.callHistory,
+                            uiState.friends,
+                            uiState.currentUserId,
+                            uiState.currentUsername,
+                            uiState.currentFullName,
+                            searchQuery
+                        ) {
+                            if (searchQuery.isBlank()) {
+                                uiState.callHistory
+                            } else {
+                                uiState.callHistory.filter { log ->
+                                    val peerName = CallHistoryUtils.resolvePeerName(
+                                        log = log,
+                                        friends = uiState.friends,
+                                        currentUserId = uiState.currentUserId,
+                                        currentUsername = uiState.currentUsername,
+                                        currentFullName = uiState.currentFullName
+                                    )
+                                    peerName.contains(searchQuery, ignoreCase = true) ||
+                                        log.username?.contains(searchQuery, ignoreCase = true) == true
+                                }
+                            }
+                        }
+                        HistoryTabContent(
+                            logs = filteredHistory,
+                            friends = uiState.friends,
+                            currentUserId = uiState.currentUserId,
+                            currentUsername = uiState.currentUsername,
+                            currentFullName = uiState.currentFullName,
+                            isLoading = uiState.isHistoryLoading,
+                            onRefresh = { viewModel.getCallHistory() },
+                            onCallClick = { peerName, isVideo ->
+                                val callType = if (isVideo) "Video" else "Voice"
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("$callType call to $peerName")
+                                }
+                            }
                         )
                     }
 
@@ -348,6 +404,108 @@ private fun FriendsTabContent(
             )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HistoryTabContent(
+    logs: List<CallLogEntity>,
+    friends: List<Friend>,
+    currentUserId: String?,
+    currentUsername: String?,
+    currentFullName: String?,
+    isLoading: Boolean,
+    onRefresh: () -> Unit,
+    onCallClick: (peerName: String, isVideo: Boolean) -> Unit
+) {
+    if (isLoading && logs.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val grouped = remember(logs) { CallHistoryUtils.groupByDay(logs) }
+
+    PullToRefreshBox(
+        isRefreshing = isLoading && logs.isNotEmpty(),
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        if (grouped.isEmpty) {
+            EmptyStateView(
+                icon = Icons.AutoMirrored.Filled.CallMissedOutgoing,
+                title = "No Call History",
+                subtitle = "Your recent voice and video calls will appear here."
+            )
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 88.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (grouped.today.isNotEmpty()) {
+                    item(key = "header_today") {
+                        HistorySectionHeader(title = "TODAY")
+                    }
+                    items(grouped.today, key = { "today_${it.id}" }) { log ->
+                        HistoryCard(
+                            log = log,
+                            friends = friends,
+                            currentUserId = currentUserId,
+                            currentUsername = currentUsername,
+                            currentFullName = currentFullName,
+                            onCallClick = onCallClick
+                        )
+                    }
+                }
+
+                if (grouped.yesterday.isNotEmpty()) {
+                    item(key = "header_yesterday") {
+                        HistorySectionHeader(title = "YESTERDAY")
+                    }
+                    items(grouped.yesterday, key = { "yesterday_${it.id}" }) { log ->
+                        HistoryCard(
+                            log = log,
+                            friends = friends,
+                            currentUserId = currentUserId,
+                            currentUsername = currentUsername,
+                            currentFullName = currentFullName,
+                            onCallClick = onCallClick
+                        )
+                    }
+                }
+
+                if (grouped.older.isNotEmpty()) {
+                    item(key = "header_older") {
+                        HistorySectionHeader(title = "OLDER")
+                    }
+                    items(grouped.older, key = { "older_${it.id}" }) { log ->
+                        HistoryCard(
+                            log = log,
+                            friends = friends,
+                            currentUserId = currentUserId,
+                            currentUsername = currentUsername,
+                            currentFullName = currentFullName,
+                            onCallClick = onCallClick
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistorySectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        letterSpacing = 0.5.sp,
+        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp, start = 4.dp)
+    )
 }
 
 @Composable
