@@ -30,18 +30,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.rememberNavController
-import devblock.tech.lotus_connect_android.Routes
+import coil.compose.AsyncImagePainter
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
 import devblock.tech.lotus_connect_android.core.utils.gradientFor
+import devblock.tech.lotus_connect_android.core.utils.resolveMediaUrl
 import devblock.tech.lotus_connect_android.core.utils.toDisplayDate
 import devblock.tech.lotus_connect_android.feature.chat.domain.entities.ConversationEntity
 import devblock.tech.lotus_connect_android.feature.chat.presentation.view_model.ConversationListViewModel
@@ -114,6 +113,10 @@ private fun ConversationCard(
     val date = remember(conversation.createdAt) {
         toDisplayDate(conversation.createdAt)
     }
+    val resolvedAvatarUrl = remember(conversation.avatarUrl) {
+        resolveMediaUrl(conversation.avatarUrl)
+    }
+    val initial = conversation.title.trim().take(1).uppercase().ifEmpty { "?" }
 
     Row(
         modifier = Modifier
@@ -122,34 +125,22 @@ private fun ConversationCard(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (!conversation.avatarUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = conversation.avatarUrl,
+        if (!resolvedAvatarUrl.isNullOrBlank()) {
+            SubcomposeAsyncImage(
+                model = resolvedAvatarUrl,
                 contentDescription = conversation.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = gradient,
-                        )
-                    ),
-                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = conversation.title.take(1).uppercase(),
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                when (painter.state) {
+                    is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
+                    else -> ConversationAvatarFallback(initial = initial, gradient = gradient)
+                }
             }
+        } else {
+            ConversationAvatarFallback(initial = initial, gradient = gradient)
         }
 
         Spacer(modifier = Modifier.size(12.dp))
@@ -177,6 +168,27 @@ private fun ConversationCard(
             text = date,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun ConversationAvatarFallback(
+    initial: String,
+    gradient: List<Color>
+) {
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(colors = gradient)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = initial,
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }

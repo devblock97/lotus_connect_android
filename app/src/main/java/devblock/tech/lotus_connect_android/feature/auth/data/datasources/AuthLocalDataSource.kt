@@ -23,16 +23,26 @@ class AuthLocalDataSource(context: Context) : TokenStorage {
     )
 
     fun saveSession(accessToken: String, refreshToken: String, user: User) {
-        println("check avatar url save: ${user.avatarUrl}")
         prefs.edit {
             putString("access_token", accessToken)
                 .putString("refresh_token", refreshToken)
                 .putString("user_id", user.id)
+                .putString("user_name", user.username)
                 .putString("user_email", user.email)
                 .putString("user_fullname", user.fullName)
                 .putString("avatar", user.avatarUrl)
         }
         SessionManager.markSessionActive()
+    }
+
+    fun updateCachedUser(user: User) {
+        prefs.edit {
+            putString("user_id", user.id)
+                .putString("user_name", user.username)
+                .putString("user_email", user.email)
+                .putString("user_fullname", user.fullName)
+                .putString("avatar", user.avatarUrl)
+        }
     }
 
     override fun saveTokens(accessToken: String, refreshToken: String) {

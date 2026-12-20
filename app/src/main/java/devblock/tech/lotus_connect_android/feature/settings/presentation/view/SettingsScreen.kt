@@ -43,6 +43,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,8 +55,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import devblock.tech.lotus_connect_android.core.utils.resolveMediaUrl
 import devblock.tech.lotus_connect_android.feature.auth.presentation.view_model.AuthViewModel
 import devblock.tech.lotus_connect_android.feature.home.presentation.widget.ImageWithLoader
 
@@ -73,6 +76,12 @@ fun SettingsScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val currentUser = uiState.user
+
+    LaunchedEffect(Unit) {
+        if (isLoggedIn) {
+            viewModel.checkSession()
+        }
+    }
 
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     val pickImageLauncher = rememberLauncherForActivityResult(
@@ -108,17 +117,33 @@ fun SettingsScreen(
                     Box(
                         modifier = Modifier
                             .size(56.dp)
+                            .clip(CircleShape)
                             .background(
                                 MaterialTheme.colorScheme.primaryContainer,
                                 shape = CircleShape
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (currentUser?.avatarUrl != null) {
-                            println("current user: ${currentUser.avatarUrl}")
+                        val resolvedAvatarUrl = remember(currentUser?.avatarUrl) {
+                            resolveMediaUrl(currentUser?.avatarUrl)
+                        }
+                        if (!resolvedAvatarUrl.isNullOrBlank()) {
                             ImageWithLoader(
-                                imageUrl = currentUser.avatarUrl.replace("127.0.0.1", "10.0.2.2"),
-                                size = 56.dp
+                                imageUrl = resolvedAvatarUrl,
+                                size = 56.dp,
+                                errorFallback = {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Person,
+                                            contentDescription = "Profile",
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
+                                }
                             )
                         } else {
                             Icon(
@@ -148,19 +173,38 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
+                    val displayName = currentUser?.fullName?.takeIf { it.isNotBlank() }
+                        ?: currentUser?.username?.takeIf { it.isNotBlank() }
+                        ?: "Guest user"
+                    val username = currentUser?.username?.takeIf { it.isNotBlank() }
+                    val email = currentUser?.email?.takeIf { it.isNotBlank() }
+
                     Text(
-                        text = currentUser?.fullName?.takeIf { it.isNotBlank() }
-                            ?: currentUser?.username
-                            ?: "Guest user",
+                        text = displayName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = currentUser?.username ?: currentUser?.email ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Black
-                    )
+                    if (username != null && !username.equals(displayName, ignoreCase = true)) {
+                        Text(
+                            text = "@$username",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (email != null) {
+                        Text(
+                            text = email,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

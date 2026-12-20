@@ -75,11 +75,14 @@ fun resolveMediaUrl(rawUrl: String?): String? {
         url = "http://10.0.2.2:8080$url"
     }
 
-    // If backend returns localhost or 127.0.0.1, rewrite to 10.0.2.2 for emulator
+    // If backend returns localhost or 127.0.0.1, rewrite to 10.0.2.2:8080 for emulator
     return url
+        .replace("https://localhost:8443", "http://10.0.2.2:8080")
+        .replace("https://127.0.0.1:8443", "http://10.0.2.2:8080")
         .replace("http://localhost:8443", "http://10.0.2.2:8080")
         .replace("http://127.0.0.1:8443", "http://10.0.2.2:8080")
-        .replace("https://localhost:8443", "http://10.0.2.2:8080")
+        .replace("https://localhost:8080", "http://10.0.2.2:8080")
+        .replace("https://127.0.0.1:8080", "http://10.0.2.2:8080")
         .replace("http://localhost:8080", "http://10.0.2.2:8080")
         .replace("http://127.0.0.1:8080", "http://10.0.2.2:8080")
 }

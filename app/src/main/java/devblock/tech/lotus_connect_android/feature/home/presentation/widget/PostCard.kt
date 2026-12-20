@@ -810,6 +810,7 @@ private fun PostMediaFallback(isVideo: Boolean) {
 fun ImageWithLoader(
     imageUrl: String,
     size: Dp,
+    errorFallback: (@Composable () -> Unit)? = null
 ) {
     SubcomposeAsyncImage(
         model = imageUrl,
@@ -831,12 +832,16 @@ fun ImageWithLoader(
                 }
             }
             is AsyncImagePainter.State.Error -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.BrokenImage,
-                        contentDescription = "Failed to load image",
-                        tint = Color.Gray
-                    )
+                if (errorFallback != null) {
+                    errorFallback()
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.BrokenImage,
+                            contentDescription = "Failed to load image",
+                            tint = Color.Gray
+                        )
+                    }
                 }
             }
             else -> SubcomposeAsyncImageContent()
