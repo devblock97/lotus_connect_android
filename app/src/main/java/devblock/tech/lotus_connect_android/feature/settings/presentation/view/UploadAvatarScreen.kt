@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import devblock.tech.lotus_connect_android.core.utils.copyUriToFile
+import devblock.tech.lotus_connect_android.core.utils.resolveMediaUrl
 import devblock.tech.lotus_connect_android.feature.settings.presentation.view_model.ProfileViewModel
 
 @Composable
@@ -94,8 +95,7 @@ fun UploadAvatarScreen(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            val displayModel: Any? = pickedImageUri ?: avatarUrl.takeIf { it.isNotBlank() }
-                ?.replace("127.0.0.1", "10.0.2.2")
+            val displayModel: Any? = pickedImageUri ?: resolveMediaUrl(avatarUrl)
 
             if (displayModel != null) {
                 AsyncImage(

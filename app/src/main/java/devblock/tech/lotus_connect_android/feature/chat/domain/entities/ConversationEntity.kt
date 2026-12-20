@@ -7,8 +7,8 @@ data class ConversationEntity(
     @SerializedName("id") val id: String,
     @SerializedName("title") val title: String,
     @SerializedName("isGroup") val isGroup: Boolean,
-    @SerializedName("peerId") val peerId: String? = null,
-    @SerializedName("avatarUrl") val avatarUrl: String? = null,
-    @SerializedName("createdAt") val createdAt: String,
-    @SerializedName("updatedAt") val updatedAt: String,
+    @SerializedName("peerId", alternate = ["peer_id"]) val peerId: String? = null,
+    @SerializedName("avatarUrl", alternate = ["avatar_url"]) val avatarUrl: String? = null,
+    @SerializedName("createdAt", alternate = ["created_at"]) val createdAt: String,
+    @SerializedName("updatedAt", alternate = ["updated_at"]) val updatedAt: String,
 ) : Serializable

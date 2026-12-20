@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import devblock.tech.lotus_connect_android.core.network.RetrofitClient
+import devblock.tech.lotus_connect_android.feature.auth.data.datasources.AuthLocalDataSource
 import devblock.tech.lotus_connect_android.feature.auth.domain.entities.User
 import devblock.tech.lotus_connect_android.feature.settings.data.datasources.ProfileRemoteDataSourceImpl
 import devblock.tech.lotus_connect_android.feature.settings.data.repositories.ProfileRepositoryImpl
@@ -26,7 +27,8 @@ data class ProfileUiState(
 )
 
 class ProfileViewModel(
-    private val uploadAvatarUseCase: UploadAvatarUseCase
+    private val uploadAvatarUseCase: UploadAvatarUseCase,
+    private val authLocalDataSource: AuthLocalDataSource? = null
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -40,6 +42,7 @@ class ProfileViewModel(
 
             result.fold(
                 onSuccess = { data ->
+                    authLocalDataSource?.updateCachedUser(data)
                     _uiState.update { state ->
                         state.copy(
                             isSuccess = true,
@@ -80,6 +83,10 @@ class ProfileViewModel(
         val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
 
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                val application = extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
+                val authLocalDataSource = application?.let {
+                    AuthLocalDataSource.getInstance(it.applicationContext)
+                }
                 val profileService = RetrofitClient.profileService
                 val remoteDataSource = ProfileRemoteDataSourceImpl(
                     profileService = profileService
@@ -91,7 +98,8 @@ class ProfileViewModel(
                     repository = repository
                 )
                 return ProfileViewModel(
-                    uploadAvatarUseCase = uploadAvatarUseCase
+                    uploadAvatarUseCase = uploadAvatarUseCase,
+                    authLocalDataSource = authLocalDataSource
                 ) as T
             }
         }
