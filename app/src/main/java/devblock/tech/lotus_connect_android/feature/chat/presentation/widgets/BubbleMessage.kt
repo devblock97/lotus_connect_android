@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import devblock.tech.lotus_connect_android.core.utils.toDisplayDate
 import devblock.tech.lotus_connect_android.feature.chat.domain.entities.MessageEntity
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -53,17 +54,18 @@ fun BubbleMessage(
         parseMessageContent(message.content)
     }
 
+    val extraColors = LotusTheme.extraColors
     val backgroundColor = if (isMe) {
-        if (isPending) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-        else MaterialTheme.colorScheme.primary
+        if (isPending) extraColors.userBubbleBg.copy(alpha = 0.8f)
+        else extraColors.userBubbleBg
     } else {
-        MaterialTheme.colorScheme.surfaceVariant
+        extraColors.peerBubbleBg
     }
 
     val textColor = if (isMe) {
-        MaterialTheme.colorScheme.onPrimary
+        extraColors.userBubbleFg
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        extraColors.peerBubbleFg
     }
 
     val alignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart

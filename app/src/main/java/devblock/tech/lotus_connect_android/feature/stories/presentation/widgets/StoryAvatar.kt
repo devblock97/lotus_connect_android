@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import devblock.tech.lotus_connect_android.feature.stories.data.dto.StoryDto
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
 
 private val StoryGradientColors = listOf(
     Color(0xFFDE0046),
@@ -57,10 +59,11 @@ fun StoryAvatar(
     val hasRing = story.hasUnseen || (!story.isSelf && story.stories.isNotEmpty())
     val isUnseen = story.hasUnseen
 
+    val seenRingColor = MaterialTheme.colorScheme.outlineVariant
     val ringBrush = when {
         story.hasCloseFriendStory -> Brush.linearGradient(CloseFriendGradientColors)
         isUnseen -> Brush.sweepGradient(StoryGradientColors)
-        else -> Brush.linearGradient(listOf(Color(0xFF424242), Color(0xFF424242)))
+        else -> Brush.linearGradient(listOf(seenRingColor, seenRingColor))
     }
 
     Box(
@@ -85,7 +88,7 @@ fun StoryAvatar(
                     }
                 )
                 .clip(CircleShape)
-                .background(Color.Black),
+                .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
             // Avatar content
@@ -103,10 +106,10 @@ fun StoryAvatar(
                     .offset(x = 1.dp, y = 1.dp)
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(Color.Black)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(2.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF0095F6))
+                    .background(LotusTheme.extraColors.actionBlue)
                     .clickable(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() }
@@ -143,12 +146,12 @@ private fun StoryAvatarContent(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF262626)),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             strokeWidth = 2.dp
                         )
                     }
@@ -189,13 +192,13 @@ private fun DefaultAvatarPlaceholder(username: String) {
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
-                .background(Color(0xFF2A2A2A)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Person,
                 contentDescription = username,
-                tint = Color(0xFFDDDDDD),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(34.dp)
             )
         }

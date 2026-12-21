@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
@@ -25,13 +27,13 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +41,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,15 +55,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import devblock.tech.lotus_connect_android.core.utils.resolveMediaUrl
 import devblock.tech.lotus_connect_android.feature.auth.presentation.view_model.AuthViewModel
 import devblock.tech.lotus_connect_android.feature.home.presentation.widget.ImageWithLoader
+import devblock.tech.lotus_connect_android.ui.theme.AppThemeMode
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
+import devblock.tech.lotus_connect_android.ui.theme.ThemeController
+import devblock.tech.lotus_connect_android.ui.theme.previewCardBackgroundFor
+import devblock.tech.lotus_connect_android.ui.theme.previewTextPrimaryFor
 
 @Composable
 fun SettingsScreen(
@@ -76,6 +84,7 @@ fun SettingsScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val currentUser = uiState.user
+    val selectedThemeMode by ThemeController.themeMode.collectAsState()
 
     LaunchedEffect(Unit) {
         if (isLoggedIn) {
@@ -167,7 +176,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.Filled.CameraAlt,
                             contentDescription = "Edit avatar",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -231,17 +240,19 @@ fun SettingsScreen(
             checked = true,
             onCheckedChange = { }
         )
-        SettingSwitchItem(
-            icon = Icons.Filled.DarkMode,
-            title = "Dark Mode",
-            checked = false,
-            onCheckedChange = { }
-        )
         SettingsItem(
             icon = Icons.Filled.Language,
             title = "Language",
             trailingText = "English",
             onClick = { }
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+        SettingsSectionTitle("Appearance")
+        ThemeSelectionCard(
+            selectedMode = selectedThemeMode,
+            onSelectMode = { mode -> ThemeController.setThemeMode(mode) }
         )
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -387,4 +398,110 @@ private fun SettingSwitchItem(
         },
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+@Composable
+private fun ThemeSelectionCard(
+    selectedMode: AppThemeMode,
+    onSelectMode: (AppThemeMode) -> Unit
+) {
+    val extraColors = LotusTheme.extraColors
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = extraColors.cardSurface,
+        tonalElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(14.dp)
+            )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.Palette,
+                    contentDescription = "Theme",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Theme Selection",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AppThemeMode.entries.forEach { mode ->
+                    ThemePreviewCard(
+                        mode = mode,
+                        isSelected = mode == selectedMode,
+                        onClick = { onSelectMode(mode) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewCard(
+    mode: AppThemeMode,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extraColors = LotusTheme.extraColors
+    val cardBg = previewCardBackgroundFor(mode)
+    val labelColor = previewTextPrimaryFor(mode)
+    val borderColor = if (isSelected) {
+        extraColors.inkSolid
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(cardBg)
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(extraColors.inkMuted.copy(alpha = 0.2f))
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = mode.displayName,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = labelColor,
+            maxLines = 1
+        )
+    }
 }

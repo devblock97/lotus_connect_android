@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,8 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import devblock.tech.lotus_connect_android.core.theme.AppColor
 import devblock.tech.lotus_connect_android.core.utils.gradientFor
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
 
 @Composable
 fun MessengerTopBar(
@@ -43,6 +44,9 @@ fun MessengerTopBar(
     onCallClick: () -> Unit,
     onVideoCallClick: () -> Unit
 ) {
+    val accentColor = MaterialTheme.colorScheme.primary
+    val extraColors = LotusTheme.extraColors
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -58,7 +62,7 @@ fun MessengerTopBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
                 contentDescription = "Back",
-                tint = AppColor.MessengerBlue,
+                tint = accentColor,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -96,7 +100,7 @@ fun MessengerTopBar(
         ) {
             Text(
                 text = title,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 17.sp,
                 maxLines = 1,
@@ -104,7 +108,7 @@ fun MessengerTopBar(
             )
             Text(
                 text = subTitle,
-                color = AppColor.MessengerMutedText,
+                color = extraColors.textSecondary,
                 fontSize = 12.sp,
                 maxLines = 1
             )
@@ -118,7 +122,7 @@ fun MessengerTopBar(
             Icon(
                 imageVector = Icons.Filled.Call,
                 contentDescription = "Audio Call",
-                tint = AppColor.MessengerBlue,
+                tint = accentColor,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -131,7 +135,7 @@ fun MessengerTopBar(
             Icon(
                 imageVector = Icons.Filled.Videocam,
                 contentDescription = "Video Call",
-                tint = AppColor.MessengerBlue,
+                tint = accentColor,
                 modifier = Modifier.size(26.dp)
             )
         }

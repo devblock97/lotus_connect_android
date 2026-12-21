@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,10 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import devblock.tech.lotus_connect_android.core.theme.AppColor
 import devblock.tech.lotus_connect_android.core.utils.resolveMediaUrl
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostReactionDetail
 import devblock.tech.lotus_connect_android.feature.home.presentation.model.PostReactionType
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,12 +84,13 @@ fun PostReactionsBottomSheet(
     }
 
     val headerCount = if (reactions.isNotEmpty() || !isLoading) reactions.size else fallbackCount
+    val extraColors = LotusTheme.extraColors
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF161618),
-        contentColor = Color.White,
+        containerColor = extraColors.surfaceSheet,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -107,7 +109,7 @@ fun PostReactionsBottomSheet(
                     text = "Reactions ($headerCount)",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 IconButton(
                     onClick = onDismiss,
@@ -116,7 +118,7 @@ fun PostReactionsBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
-                        tint = Color.White.copy(alpha = 0.8f),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -137,15 +139,15 @@ fun PostReactionsBottomSheet(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
-                                    if (isSelected) AppColor.BrandBlue
-                                    else Color.White.copy(alpha = 0.08f)
+                                    if (isSelected) extraColors.actionBlue
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest
                                 )
                                 .clickable { selectedTab = tab }
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
                             Text(
                                 text = label,
-                                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.8f),
+                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -155,7 +157,7 @@ fun PostReactionsBottomSheet(
             }
 
             HorizontalDivider(
-                color = Color.White.copy(alpha = 0.1f),
+                color = extraColors.dividerSubtle,
                 thickness = 0.5.dp
             )
 
@@ -168,7 +170,7 @@ fun PostReactionsBottomSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp),
                             strokeWidth = 2.5.dp
                         )
@@ -184,12 +186,12 @@ fun PostReactionsBottomSheet(
                     ) {
                         Text(
                             text = errorMessage,
-                            color = AppColor.TextMuted,
+                            color = extraColors.textSecondary,
                             fontSize = 13.5.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         TextButton(onClick = onRetry) {
-                            Text("Retry", color = AppColor.BrandBlue)
+                            Text("Retry", color = extraColors.actionBlue)
                         }
                     }
                 }
@@ -203,7 +205,7 @@ fun PostReactionsBottomSheet(
                     ) {
                         Text(
                             text = "No reactions yet",
-                            color = AppColor.TextMuted,
+                            color = extraColors.textSecondary,
                             fontSize = 14.sp
                         )
                     }
@@ -232,6 +234,7 @@ fun PostReactionsBottomSheet(
 
 @Composable
 private fun PostReactionUserRow(detail: PostReactionDetail) {
+    val extraColors = LotusTheme.extraColors
     val resolvedAvatar = remember(detail.user.avatarUrl) {
         resolveMediaUrl(detail.user.avatarUrl)
     }
@@ -274,8 +277,8 @@ private fun PostReactionUserRow(detail: PostReactionDetail) {
                     .offset(x = 2.dp, y = 2.dp)
                     .size(20.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF161618))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+                    .background(extraColors.surfaceSheet)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -290,7 +293,7 @@ private fun PostReactionUserRow(detail: PostReactionDetail) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = displayName,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -298,7 +301,7 @@ private fun PostReactionUserRow(detail: PostReactionDetail) {
             )
             Text(
                 text = "@${detail.user.username}",
-                color = AppColor.TextMuted,
+                color = extraColors.textSecondary,
                 fontSize = 12.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

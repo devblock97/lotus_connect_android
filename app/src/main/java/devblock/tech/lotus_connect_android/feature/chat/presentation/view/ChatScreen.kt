@@ -61,7 +61,6 @@ import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
-import devblock.tech.lotus_connect_android.core.theme.AppColor
 import devblock.tech.lotus_connect_android.core.utils.resolveMediaUrl
 import devblock.tech.lotus_connect_android.feature.chat.domain.entities.ConversationEntity
 import devblock.tech.lotus_connect_android.feature.chat.presentation.view_model.ChatViewModel
@@ -111,7 +110,7 @@ fun ChatScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AppColor.MessengerBackground)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding()

@@ -146,7 +146,7 @@ fun UploadAvatarScreen(
                 Icon(
                     imageVector = Icons.Filled.CameraAlt,
                     contentDescription = "Change photo",
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }

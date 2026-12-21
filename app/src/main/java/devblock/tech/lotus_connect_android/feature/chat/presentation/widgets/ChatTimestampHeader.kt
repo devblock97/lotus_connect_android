@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import devblock.tech.lotus_connect_android.core.theme.AppColor
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
 
 @Composable
 fun ChatTimestampHeader(timestamp: String) {
@@ -22,7 +22,7 @@ fun ChatTimestampHeader(timestamp: String) {
     ) {
         Text(
             text = timestamp,
-            color = AppColor.MessengerMutedText,
+            color = LotusTheme.extraColors.textSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )

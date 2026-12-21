@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,6 +84,7 @@ import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.Ful
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.MediaEntity
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostEntity
 import devblock.tech.lotus_connect_android.feature.home.presentation.model.PostReactionType
+import devblock.tech.lotus_connect_android.ui.theme.LotusTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -190,10 +192,12 @@ fun PostCard(
         }
     }
 
+    val extraColors = LotusTheme.extraColors
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .padding(bottom = 16.dp)
     ) {
         // Author Header
@@ -237,13 +241,13 @@ fun PostCard(
                     text = post.author.username,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 if (post.author.fullName.isNotBlank() && post.author.fullName != post.author.username) {
                     Text(
                         text = post.author.fullName,
                         fontSize = 12.sp,
-                        color = Color.Gray
+                        color = extraColors.textSecondary
                     )
                 }
             }
@@ -255,7 +259,7 @@ fun PostCard(
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "More options",
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -339,12 +343,12 @@ fun PostCard(
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF2C2C34), Color(0xFF1B1B20))
+                            colors = listOf(extraColors.cardSurface, extraColors.surfaceElevated)
                         )
                     )
                     .border(
                         width = 0.5.dp,
-                        color = Color.White.copy(alpha = 0.1f),
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         shape = RoundedCornerShape(16.dp)
                     )
                     .pointerInput(post.id) {
@@ -359,13 +363,13 @@ fun PostCard(
                     Icon(
                         imageVector = Icons.Default.FormatQuote,
                         contentDescription = null,
-                        tint = AppColor.BrandBlue.copy(alpha = 0.8f),
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = post.content,
-                        color = Color.White,
+                        color = extraColors.textPrimary,
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.Medium
@@ -376,7 +380,7 @@ fun PostCard(
                     Icon(
                         imageVector = Icons.Default.Favorite,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = extraColors.likeRed,
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(84.dp)
@@ -427,7 +431,7 @@ fun PostCard(
                         Icon(
                             imageVector = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "React to post",
-                            tint = if (isLiked) AppColor.LikeRed else Color.White,
+                            tint = if (isLiked) extraColors.likeRed else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                     } else {
@@ -465,7 +469,7 @@ fun PostCard(
                 Icon(
                     imageVector = Icons.Outlined.ChatBubbleOutline,
                     contentDescription = "Comment",
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -478,7 +482,7 @@ fun PostCard(
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.Send,
                     contentDescription = "Share",
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -498,8 +502,8 @@ fun PostCard(
                                 .size(if (isSelected) 6.5.dp else 5.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isSelected) AppColor.BrandBlue
-                                    else Color.White.copy(alpha = 0.35f)
+                                    if (isSelected) extraColors.actionBlue
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
                                 )
                         )
                     }
@@ -515,7 +519,7 @@ fun PostCard(
                 Icon(
                     imageVector = if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = "Save",
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -527,7 +531,7 @@ fun PostCard(
                 text = "Be the first to like this",
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
-                color = AppColor.TextMuted,
+                color = extraColors.textSecondary,
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
         } else {
@@ -536,7 +540,7 @@ fun PostCard(
                 text = if (likeCount == 1) "1 like" else "$formattedLikes likes",
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .clip(RoundedCornerShape(4.dp))
@@ -551,12 +555,13 @@ fun PostCard(
 
         // Caption with bold username (for media posts; text-only posts display content in the card above)
         if (mediaItems.isNotEmpty() && post.content.isNotBlank()) {
+            val captionColor = MaterialTheme.colorScheme.onSurface
             val annotatedCaption = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color.White)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = captionColor)) {
                     append(post.author.username)
                     append(" ")
                 }
-                withStyle(SpanStyle(color = Color.White)) {
+                withStyle(SpanStyle(color = captionColor)) {
                     append(post.content)
                 }
             }
@@ -609,7 +614,7 @@ private fun PostReactionPickerBubble(
 
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = Color(0xFF26262B),
+        color = LotusTheme.extraColors.surfaceElevated,
         shadowElevation = 10.dp,
         modifier = Modifier
             .graphicsLayer {
@@ -619,7 +624,7 @@ private fun PostReactionPickerBubble(
             }
             .border(
                 width = 0.8.dp,
-                color = Color.White.copy(alpha = 0.14f),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(28.dp)
             )
     ) {
@@ -826,7 +831,7 @@ fun ImageWithLoader(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         strokeWidth = 2.dp
                     )
                 }
@@ -839,7 +844,7 @@ fun ImageWithLoader(
                         Icon(
                             Icons.Filled.BrokenImage,
                             contentDescription = "Failed to load image",
-                            tint = Color.Gray
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
