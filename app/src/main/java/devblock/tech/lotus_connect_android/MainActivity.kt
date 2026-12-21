@@ -17,10 +17,13 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import devblock.tech.lotus_connect_android.core.network.RetrofitClient
 import devblock.tech.lotus_connect_android.feature.auth.data.datasources.AuthLocalDataSource
 import devblock.tech.lotus_connect_android.ui.theme.LotusConnectTheme
+import devblock.tech.lotus_connect_android.ui.theme.ThemeController
 
 class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.O)
@@ -28,9 +31,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val localDataSource = AuthLocalDataSource.getInstance(applicationContext)
         RetrofitClient.initialize(localDataSource)
+        ThemeController.initialize(applicationContext)
         enableEdgeToEdge()
         setContent {
-            LotusConnectTheme {
+            val themeMode by ThemeController.themeMode.collectAsState()
+            LotusConnectTheme(themeMode = themeMode) {
                 AppNavHost()
             }
         }
