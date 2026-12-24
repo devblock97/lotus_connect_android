@@ -98,7 +98,8 @@ fun PostCard(
     onToggleLike: (() -> Unit)? = null,
     onDoubleTapLike: (() -> Unit)? = null,
     onSelectReaction: ((reaction: String) -> Unit)? = null,
-    onLikesCountClick: (() -> Unit)? = null
+    onLikesCountClick: (() -> Unit)? = null,
+    onCommentClick: (() -> Unit)? = null
 ) {
     var localIsLiked by remember(post.id, post.userHasLiked) { mutableStateOf(post.userHasLiked) }
     var localUserReaction by remember(post.id, post.userReaction) { mutableStateOf(post.userReaction) }
@@ -463,7 +464,7 @@ fun PostCard(
 
             // Comment
             IconButton(
-                onClick = { /* Open comments */ },
+                onClick = { onCommentClick?.invoke() },
                 modifier = Modifier.size(38.dp)
             ) {
                 Icon(
@@ -573,6 +574,27 @@ fun PostCard(
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
         }
+
+        // View comments summary link
+        if (post.commentCount > 0) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = if (post.commentCount == 1) {
+                    "View 1 comment"
+                } else {
+                    "View all ${numberFormat.format(post.commentCount)} comments"
+                },
+                fontSize = 13.sp,
+                color = extraColors.textSecondary,
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(enabled = onCommentClick != null) {
+                        onCommentClick?.invoke()
+                    }
+                    .padding(vertical = 2.dp)
+            )
+        }
     }
 
     // Standalone fallback viewer if parent did not supply onMediaClick
@@ -595,7 +617,7 @@ fun PostCard(
 }
 
 @Composable
-private fun PostReactionPickerBubble(
+internal fun PostReactionPickerBubble(
     activeReaction: String?,
     onReactionSelected: (String) -> Unit
 ) {

@@ -1,14 +1,19 @@
 package devblock.tech.lotus_connect_android.feature.home
 
 import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.JsonParser
 import devblock.tech.lotus_connect_android.feature.home.data.datasources.FeedRemoteDataSourceImpl
 import devblock.tech.lotus_connect_android.feature.home.data.repositories.FeedRepositoryImpl
 import devblock.tech.lotus_connect_android.feature.home.data.service.FeedService
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.Author
+import devblock.tech.lotus_connect_android.feature.home.domain.entities.CreateCommentRequest
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostEntity
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostReactionDetail
+import devblock.tech.lotus_connect_android.feature.home.domain.entities.ReactToCommentRequest
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.ReactToPostRequest
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.RemovePostReactionResponse
+import devblock.tech.lotus_connect_android.feature.home.domain.entities.UpdateCommentRequest
 import devblock.tech.lotus_connect_android.feature.home.domain.usecases.GetPostReactionsUseCase
 import devblock.tech.lotus_connect_android.feature.home.domain.usecases.ReactToPostUseCase
 import devblock.tech.lotus_connect_android.feature.home.presentation.model.PostReactionType
@@ -70,6 +75,53 @@ class PostReactionTest {
             lastFetchedReactionsPostId = postId
             return getReactionsResult
         }
+
+        override suspend fun getComments(
+            postId: String,
+            cursor: String?,
+            limit: Int?,
+            sort: String?
+        ): Response<JsonElement> = Response.success(JsonParser.parseString("[]"))
+
+        override suspend fun createComment(
+            postId: String,
+            request: CreateCommentRequest
+        ): Response<JsonElement> = Response.success(
+            JsonParser.parseString("""{"id":"c-1","postId":"$postId","content":"${request.content}"}""")
+        )
+
+        override suspend fun getCommentReplies(
+            postId: String,
+            commentId: String,
+            cursor: String?,
+            limit: Int?
+        ): Response<JsonElement> = Response.success(JsonParser.parseString("[]"))
+
+        override suspend fun updateComment(
+            postId: String,
+            commentId: String,
+            request: UpdateCommentRequest
+        ): Response<JsonElement> = Response.success(
+            JsonParser.parseString("""{"id":"$commentId","postId":"$postId","content":"${request.content}"}""")
+        )
+
+        override suspend fun deleteComment(postId: String, commentId: String): Response<Unit> =
+            Response.success(Unit)
+
+        override suspend fun addCommentReaction(
+            postId: String,
+            commentId: String,
+            request: ReactToCommentRequest
+        ): Response<Unit> = Response.success(Unit)
+
+        override suspend fun removeCommentReaction(postId: String, commentId: String): Response<Unit> =
+            Response.success(Unit)
+
+        override suspend fun pinComment(postId: String, commentId: String): Response<Unit> =
+            Response.success(Unit)
+
+        override suspend fun unpinComment(postId: String, commentId: String): Response<Unit> =
+            Response.success(Unit)
     }
 
     @Test

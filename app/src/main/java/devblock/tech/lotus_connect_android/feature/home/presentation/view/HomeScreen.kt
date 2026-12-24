@@ -53,6 +53,7 @@ import devblock.tech.lotus_connect_android.feature.chat.presentation.widgets.Ful
 import devblock.tech.lotus_connect_android.feature.home.domain.entities.PostEntity
 import devblock.tech.lotus_connect_android.feature.home.presentation.view_model.FeedViewModel
 import devblock.tech.lotus_connect_android.feature.home.presentation.widget.PostCard
+import devblock.tech.lotus_connect_android.feature.home.presentation.widget.PostCommentsBottomSheet
 import devblock.tech.lotus_connect_android.feature.home.presentation.widget.PostReactionsBottomSheet
 import devblock.tech.lotus_connect_android.feature.stories.data.dto.StoryDto
 import devblock.tech.lotus_connect_android.feature.stories.presentation.view_model.StoryViewModel
@@ -77,6 +78,10 @@ fun HomeScreen(
     var showAddStoryDialog by remember { mutableStateOf(false) }
     var selectedPostMedia by remember { mutableStateOf<Pair<List<FullScreenMediaItem>, Int>?>(null) }
     var selectedPostForReactions by remember { mutableStateOf<PostEntity?>(null) }
+    val activeCommentsPost = remember(feedUiState.activeCommentsPostId, feedUiState.feeds) {
+        val targetId = feedUiState.activeCommentsPostId ?: return@remember null
+        feedUiState.feeds.firstOrNull { it.id == targetId }
+    }
 
     LaunchedEffect(feedUiState.errorMessage) {
         val message = feedUiState.errorMessage ?: return@LaunchedEffect
@@ -153,6 +158,9 @@ fun HomeScreen(
                             onLikesCountClick = {
                                 selectedPostForReactions = post
                                 viewModel.loadPostReactions(post.id)
+                            },
+                            onCommentClick = {
+                                viewModel.openComments(post.id)
                             }
                         )
                     }
@@ -218,6 +226,41 @@ fun HomeScreen(
                     selectedPostForReactions = null
                     viewModel.clearSelectedPostReactions()
                 }
+            )
+        }
+
+        // Post Comments Bottom Sheet
+        activeCommentsPost?.let { post ->
+            PostCommentsBottomSheet(
+                postAuthorId = post.author.id,
+                commentCount = post.commentCount,
+                comments = feedUiState.comments,
+                isLoading = feedUiState.isLoadingComments,
+                isLoadingMore = feedUiState.isLoadingMoreComments,
+                isRefreshing = feedUiState.isRefreshingComments,
+                isSubmitting = feedUiState.isSubmittingComment,
+                errorMessage = feedUiState.commentsErrorMessage,
+                sortOrder = feedUiState.commentsSortOrder,
+                replyingTo = feedUiState.replyingToComment,
+                currentUser = feedUiState.currentUser,
+                onSortChanged = { viewModel.changeCommentsSortOrder(it) },
+                onRefresh = { viewModel.refreshComments() },
+                onLoadMore = { viewModel.loadMoreComments() },
+                onReplyClick = { viewModel.setReplyingTo(it) },
+                onCancelReply = { viewModel.setReplyingTo(null) },
+                onSubmitComment = { content -> viewModel.addComment(content) },
+                onToggleReplies = { viewModel.toggleReplies(it) },
+                onToggleLike = { viewModel.toggleCommentLike(it) },
+                onSelectReaction = { comment, reaction ->
+                    viewModel.selectCommentReaction(comment, reaction)
+                },
+                onPinToggle = { viewModel.togglePinComment(it) },
+                onEditComment = { commentId, content ->
+                    viewModel.editComment(commentId, content)
+                },
+                onDeleteComment = { viewModel.deleteComment(it) },
+                onDismissError = { viewModel.clearCommentsError() },
+                onDismiss = { viewModel.closeComments() }
             )
         }
     }
