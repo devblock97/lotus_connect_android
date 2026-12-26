@@ -154,7 +154,11 @@ fun AppNavHost() {
                     factory = NotificationViewModel.Factory
                 )
                 NotificationsScreen(
-                    viewModel = notificationViewModel
+                    viewModel = notificationViewModel,
+                    onNavigateToHome = { navController.navigate(Routes.HOME) },
+                    onNavigateToChat = { navController.navigate(Routes.CONVERSATIONS) },
+                    onNavigateToContacts = { navController.navigate(Routes.CONTACTS) },
+                    onNavigateToSettings = { navController.navigate(Routes.SETTINGS) }
                 )
             }
             composable(Routes.CONTACTS) {
